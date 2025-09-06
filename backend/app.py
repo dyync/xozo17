@@ -586,8 +586,30 @@ async def stop_vllm_container():
                 vllm_container.stop()
                 vllm_container.wait()
             res_container_list = client.containers.list(all=True)
-            vllm_containers_running = [c for c in res_container_list if c.name.startswith("vllm") and c.status == "running"]
+            vllm_containers_running = [c for c in res_container_list if c.name.startswith("container_vllm") and c.status == "running"]
         print(f'-> all vLLM containers stopped successfully')
+        return 200
+    except Exception as e:
+        print(f'-> error e: {e}') 
+        return 520
+
+
+async def stop_video_container():
+    try:
+        print(f' -> stop_video_container')
+        res_container_list = client.containers.list(all=True)
+        print(f'-> mhmmhmhmh 1')
+        video_containers_running = [c for c in res_container_list if c.name.startswith("container_video") and c.status == "running"]
+        print(f'-> found total video running containers: {len(video_containers_running)}')
+        while len(video_containers_running) > 0:
+            print(f'stopping all video containers...')
+            for video_container in video_containers_running:
+                print(f'-> stopping container {video_container.name}...')
+                video_container.stop()
+                video_container.wait()
+            res_container_list = client.containers.list(all=True)
+            vllm_containers_running = [c for c in res_container_list if c.name.startswith("container_video") and c.status == "running"]
+        print(f'-> all video containers stopped successfully')
         return 200
     except Exception as e:
         print(f'-> error e: {e}') 
@@ -830,6 +852,10 @@ async def fndocker(request: Request):
                 print(f'  >>>>>  stopping all vllm containers ....')
                 res_stop_vllm_container = await stop_vllm_container()
                 print(f'  >>>>>  stopping all vllm containers stopped! -> {res_stop_vllm_container}')
+
+                print(f'  >>>>>  stopping all video containers ....')
+                res_stop_video_container = await stop_video_container()
+                print(f'  >>>>>  stopping all video containers stopped! -> {res_stop_video_container}')
 
                 
                 if req_data["image"] == "vllm/vllm-openai:latest":

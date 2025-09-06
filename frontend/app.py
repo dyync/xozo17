@@ -1712,10 +1712,42 @@ def llm_prompt(*params):
     
     try:
         global SELECTED_MODEL_ID
-        print(f' >>> llm_prompt SELECTED_MODEL_ID: {SELECTED_MODEL_ID} ')
+        
         print(f' >>> llm_prompt got params: {params} ')
-        logging.info(f'[llm_prompt] >> SELECTED_MODEL_ID: {SELECTED_MODEL_ID} ')
         logging.info(f'[llm_prompt] >> got params: {params} ')
+
+
+        print(f' [llm_prompt] >>> checking if llm status ... ')
+        logging.info(f' [llm_prompt] >>> checking if llm status ... ')
+
+        response = requests.post(BACKEND_URL, json={"method": "list"})
+        docker_container_list = response.json()
+        docker_container_list_vllm_xoo_running = [c for c in docker_container_list if c["Name"] in [f'/container_vllm_xoo'] and c["State"]["Status"] == "running"] 
+        print(f' [llm_prompt] >>> checking if llm online response: {docker_container_list_vllm_xoo_running} ... ')
+        logging.info(f' [llm_prompt] >>> checking if llm online response: {docker_container_list_vllm_xoo_running} ... ')
+        if(len(docker_container_list_vllm_xoo_running) < 1):
+            print(f' [llm_prompt] >>> llm seems offline ... loading ... ')
+            logging.info(f' [llm_prompt] >>> llm seems offline ... loading ... ')
+
+
+
+            print(f'[{datetime.now().strftime("%Y-%m-%d %H:%M:%S")}] @@@@ START VLLM XOO ...')
+            vllm_start_response = requests.post(BACKEND_URL, json={
+                "method":"load",
+                "vllmcontainer":"container_vllm_xoo",
+                "image":"xoo4foo/zzvllm52:latest",
+                "port":1370,
+                "model":"Qwen/Qwen2.5-1.5B-Instruct",
+                "tensor_parallel_size":2,
+                "gpu_memory_utilization":0.87,
+                "max_model_len":4096
+            }, timeout=60)
+
+            print(f'[{datetime.now().strftime("%Y-%m-%d %H:%M:%S")}] @@@@ VLLM START RES: {vllm_start_response} ...')
+        else:
+            print(f' [llm_prompt] >>>llm is online!')
+            logging.info(f' [llm_prompt] >>>llm is online!')
+
 
         req_params = PromptComponents(*params)
 
